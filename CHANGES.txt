@@ -4,6 +4,7 @@ new MCP endpoint (mcp.php), REST facade (rest.php) and OpenAPI spec (openapi.php
 new capability mod/ogte:usemcp, in the system context, for managers by default
 the site word lists are used by default; a course's own lists can be used by a user enrolled in that course
 the Text Rewriter takes words to keep, such as a lesson's target words: they reach the simplify_to_level prompt as {glossarywords}, are explained in the glossary and count as known; set them on the Text Rewriter page, or pass glossarywords to simplify_passage over MCP/REST
+glossary words are explained in the glossary only, not in the passage, in the Text Rewriter and the Text Generator
 
 version 1.1.0 (Build: 2026111102)
 guests can use the Text Profiler and the Text Rewriter's analysis again: mod/ogte:use is now a read capability, since Moodle never gives guests a write capability

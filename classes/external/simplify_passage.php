@@ -44,7 +44,7 @@ class simplify_passage extends external_api {
             'glossarywords' => new external_value(
                 PARAM_RAW,
                 'Words to keep even if they are above the level, such as the target words of a lesson, separated by '
-                    . 'commas. Up to 20. They are explained in the passage, listed in the glossary and count as covered',
+                    . 'commas. Up to 20. They are kept, listed in the glossary with an explanation and count as covered',
                 VALUE_DEFAULT,
                 ''
             ),
@@ -104,7 +104,8 @@ class simplify_passage extends external_api {
             'glossary' => new external_multiple_structure(new external_single_structure([
                 'word' => new external_value(PARAM_TEXT, 'A word above the level that was kept'),
                 'explanation' => new external_value(PARAM_TEXT, 'What it means'),
-            ]), 'The few harder words kept in the passage and explained in it. They count as covered'),
+            ]), 'The few harder words kept in the passage, with what they mean. They are not explained in '
+                . 'the passage, so give the glossary with it. They count as covered'),
             'figures' => new external_multiple_structure(new external_single_structure([
                 'measure' => new external_value(PARAM_TEXT, 'What is measured'),
                 'original' => new external_value(PARAM_TEXT, 'The figure for the original passage'),

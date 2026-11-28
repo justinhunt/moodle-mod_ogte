@@ -254,14 +254,15 @@ class facade {
         with lists that report cangenerate=true.
 
         When the user names words that must stay in a simplified text, such as the target words of a lesson,
-        pass them to simplify_passage as glossarywords. They are kept, explained and counted as known.
+        pass them to simplify_passage as glossarywords. They are kept, listed in the glossary and counted as known.
 
         If the user has not said which list or level they want, show them the choices from list_wordlists and ask.
         Do not pick a level for them.
 
         Read "met" in the result. When it is false the text is the best attempt but misses a target: tell the user
         which one, from "figures" and "notes", and do not present the text as being at the level. A "glossary" is
-        the few harder words that were kept and explained in the text: give it to the user with the text.
+        the few harder words that were kept, with what they mean. They are not explained in the text itself, so
+        always give the glossary to the user with the text.
 
         To check a simplified or generated text again with evaluate_passage, pass the result's "ignore" value as
         ignore, so the names and glossary words are counted as they were when the text was written.

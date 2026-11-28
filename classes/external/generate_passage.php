@@ -113,7 +113,8 @@ class generate_passage extends external_api {
             'glossary' => new external_multiple_structure(new external_single_structure([
                 'word' => new external_value(PARAM_TEXT, 'A word above the level that was kept'),
                 'explanation' => new external_value(PARAM_TEXT, 'What it means'),
-            ]), 'The few harder words kept in the passage and explained in it. They count as covered'),
+            ]), 'The few harder words kept in the passage, with what they mean. They are not explained in '
+                . 'the passage, so give the glossary with it. They count as covered'),
             'figures' => new external_multiple_structure(new external_single_structure([
                 'measure' => new external_value(PARAM_TEXT, 'What is measured'),
                 'value' => new external_value(PARAM_TEXT, 'The figure for the passage'),

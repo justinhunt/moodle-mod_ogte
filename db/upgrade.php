@@ -187,5 +187,15 @@ function xmldb_ogte_upgrade($oldversion=0) {
         upgrade_mod_savepoint(true, 2026112801, 'ogte');
     }
 
+    if ($oldversion < 2026112802) {
+        // Glossary words are explained in the glossary, not in the passage. Prompts still holding
+        // the old default text get the new one; edited prompts are kept.
+        \mod_ogte\local\ai\prompts::update_default('generate_article', ['30ea64551ba0267d00219bbe31b6b71931aee4d1']);
+        \mod_ogte\local\ai\prompts::update_default('simplify_to_level', ['93910640e2ccad6c5d768b8510c37677d047a0a7']);
+        \mod_ogte\local\ai\prompts::update_default('revise_to_level', ['bbc5bce62f430f5eb4fd6dd7df8fc853c9121ab6']);
+
+        upgrade_mod_savepoint(true, 2026112802, 'ogte');
+    }
+
     return true;
 }

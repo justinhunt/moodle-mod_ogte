@@ -259,7 +259,7 @@ class text_generator extends rewriter {
                 'keywordrule' => $keywords === ''
                     ? 'The teacher gave no words to include.'
                     : 'Use each of the teacher\'s words to include at least once. If one is too hard for this level, '
-                        . 'explain it briefly in the passage and list it in the glossary: it counts towards those '
+                        . 'list it in the glossary, without explaining it in the passage: it counts towards those '
                         . 'key words.',
                 'targetwords' => $words,
                 'lengthrule' => 'Write about ' . $words . ' words: between ' . self::length_floor($words) . ' and '
