@@ -1,3 +1,9 @@
+version 1.2.0 (Build: 2026112800)
+AI clients (Claude, ChatGPT, Gemini ...) can use OGTE over MCP: list the word lists and their levels, evaluate a passage, simplify a passage to a level, and generate a passage at a level
+new MCP endpoint (mcp.php), REST facade (rest.php) and OpenAPI spec (openapi.php); OAuth sign-in when the local_oauthmcp plugin is installed, or a web service token for the new "OGTE MCP Service"
+new capability mod/ogte:usemcp, in the system context, for managers by default
+the site word lists are used by default; a course's own lists can be used by a user enrolled in that course
+
 version 1.1.0 (Build: 2026111102)
 guests can use the Text Profiler and the Text Rewriter's analysis again: mod/ogte:use is now a read capability, since Moodle never gives guests a write capability
 new setting to log front page visitors in as guest before the page loads, replacing the redirect from inside the embedded OGTE tools

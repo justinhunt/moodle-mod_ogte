@@ -206,10 +206,65 @@ class rewriter {
      * Run the profiler once, at the top level, so every word is tagged with its list rank.
      *
      * @param string $text
+     * @param string $ignore Words to count as known, separated by spaces.
      * @return array The profiler's result. See utils::get_coverage().
      */
-    public function profile(string $text): array {
-        return utils::get_coverage($text, '', $this->list->id, count($this->levels) - 1);
+    public function profile(string $text, string $ignore = ''): array {
+        return utils::get_coverage($text, $ignore, $this->list->id, count($this->levels) - 1);
+    }
+
+    /**
+     * The word list.
+     *
+     * @return \stdClass An ogte_list record.
+     */
+    public function word_list(): \stdClass {
+        return $this->list;
+    }
+
+    /**
+     * The words of a profiled passage that are above a level, most frequent first.
+     *
+     * @param array $profile
+     * @param int $index Level index.
+     * @return array outoflevel: words in the list but above the level, each with word, count and
+     *     level (the number of the level the word belongs to). outoflist: words that are not in
+     *     the list, each with word and count.
+     */
+    public function level_words(array $profile, int $index): array {
+        $top = $this->levels[$index]['top'];
+        $outoflevel = [];
+        $outoflist = [];
+        foreach (self::counted_words($profile) as [$word, $rank]) {
+            if ($word === '' || ($rank !== null && $rank <= $top)) {
+                continue;
+            }
+            if ($rank === null) {
+                $outoflist[$word] = ($outoflist[$word] ?? 0) + 1;
+                continue;
+            }
+            if (!isset($outoflevel[$word])) {
+                $number = count($this->levels) + 1;
+                foreach ($this->levels as $level) {
+                    if ($rank <= $level['top']) {
+                        $number = $level['number'];
+                        break;
+                    }
+                }
+                $outoflevel[$word] = ['count' => 0, 'level' => $number];
+            }
+            $outoflevel[$word]['count']++;
+        }
+        arsort($outoflist);
+        uasort($outoflevel, fn($a, $b) => $b['count'] <=> $a['count']);
+        $ret = ['outoflevel' => [], 'outoflist' => []];
+        foreach ($outoflevel as $word => $data) {
+            $ret['outoflevel'][] = ['word' => (string) $word] + $data;
+        }
+        foreach ($outoflist as $word => $count) {
+            $ret['outoflist'][] = ['word' => (string) $word, 'count' => $count];
+        }
+        return $ret;
     }
 
     /**
@@ -397,12 +452,13 @@ class rewriter {
      * Analyse a passage: its sentence figures, and its coverage at every level.
      *
      * @param string $text
+     * @param string $ignore Words to count as known, separated by spaces.
      * @return array With stats, levels, currentlevel (number, or one more than the number of
      *     levels if none is reached) and currentlevellabel.
      */
-    public function analyse(string $text): array {
+    public function analyse(string $text, string $ignore = ''): array {
         self::check_input($text);
-        $profile = $this->profile($text);
+        $profile = $this->profile($text, $ignore);
         $stats = new text_stats($text);
         $levels = [];
         $current = count($this->levels) + 1;

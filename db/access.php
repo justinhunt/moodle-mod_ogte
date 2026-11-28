@@ -90,6 +90,16 @@ $capabilities = array(
         )
     ),
 
+    // Use the OGTE tools from outside Moodle, through mcp.php and rest.php. It is checked in the system context,
+    // because those tools work without an activity. The AI calls they make are paid for by the site.
+    'mod/ogte:usemcp' => array(
+        'captype' => 'read',
+        'contextlevel' => CONTEXT_SYSTEM,
+        'archetypes' => array(
+            'manager' => CAP_ALLOW
+        )
+    ),
+
     'mod/ogte:addinstance' => array(
         'riskbitmask' => RISK_XSS,
 

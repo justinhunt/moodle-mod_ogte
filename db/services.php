@@ -103,4 +103,70 @@ $functions = array(
         'ajax'        => true,
         'readonlysession' => true,
     ),
+    // The tools for external clients (mcp.php, rest.php), in the ogtemcpservice below. They are not ajax callable:
+    // the activity pages have their own functions above, which work inside one activity.
+    'mod_ogte_list_courses' => [
+        'classname' => 'mod_ogte\\external\\list_courses',
+        'methodname' => 'execute',
+        'description' => 'List the user\'s courses that use OGTE. Only needed to use a word list that belongs to a '
+            . 'course: pass a course id from here as courseid to the other tools.',
+        'type' => 'read',
+        'capabilities' => 'mod/ogte:usemcp',
+        'loginrequired' => true,
+    ],
+    'mod_ogte_list_wordlists' => [
+        'classname' => 'mod_ogte\\external\\list_wordlists',
+        'methodname' => 'execute',
+        'description' => 'List the word lists a text can be measured against, with the levels of each. Call this '
+            . 'first: the other tools need a list id and a level number from here.',
+        'type' => 'read',
+        'capabilities' => 'mod/ogte:usemcp',
+        'loginrequired' => true,
+    ],
+    'mod_ogte_evaluate_passage' => [
+        'classname' => 'mod_ogte\\external\\evaluate_passage',
+        'methodname' => 'execute',
+        'description' => 'Estimate how hard a passage is: its coverage at every level of a word list, the level it '
+            . 'is at, and its sentence figures. With a level, also lists the words above that level. No AI is used.',
+        'type' => 'read',
+        'capabilities' => 'mod/ogte:usemcp',
+        'loginrequired' => true,
+    ],
+    'mod_ogte_simplify_passage' => [
+        'classname' => 'mod_ogte\\external\\simplify_passage',
+        'methodname' => 'execute',
+        'description' => 'Rewrite a passage so it is at a chosen level of a word list, keeping its meaning. The '
+            . 'result is checked against the list and repaired, so a call can take a minute or more.',
+        'type' => 'read',
+        'capabilities' => 'mod/ogte:usemcp',
+        'loginrequired' => true,
+    ],
+    'mod_ogte_generate_passage' => [
+        'classname' => 'mod_ogte\\external\\generate_passage',
+        'methodname' => 'execute',
+        'description' => 'Write a new passage about a topic at a chosen level of a word list. The result is checked '
+            . 'against the list and repaired, so a call can take a minute or more.',
+        'type' => 'read',
+        'capabilities' => 'mod/ogte:usemcp',
+        'loginrequired' => true,
+    ],
 );
+
+$services = [
+    'OGTE MCP Service' => [
+        'name' => 'OGTE MCP Service',
+        'shortname' => 'ogtemcpservice',
+        'functions' => [
+            'mod_ogte_list_courses',
+            'mod_ogte_list_wordlists',
+            'mod_ogte_evaluate_passage',
+            'mod_ogte_simplify_passage',
+            'mod_ogte_generate_passage',
+        ],
+        'enabled' => 1,
+        'requiredcapability' => 'mod/ogte:usemcp',
+        'restrictedusers' => 0,
+        'downloadfiles' => 0,
+        'uploadfiles' => 0,
+    ],
+];
