@@ -216,6 +216,63 @@ final class rewriter_test extends \advanced_testcase {
     }
 
     /**
+     * The teacher's glossary words go to the prompt, count as covered and are kept through repairs.
+     */
+    public function test_glossary_words(): void {
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $rewriter = new rewriter($this->make_list());
+        $generator = new class (new provider_client('openai', 'k', 'm')) extends generator {
+            /** @var string[] The replies to give. */
+            public array $replies = [];
+            /** @var array The prompts asked for. */
+            public array $calls = [];
+
+            /**
+             * Answer with the next reply.
+             *
+             * @param string $name
+             * @param array $vars
+             * @return string
+             */
+            public function complete(string $name, array $vars): string {
+                $this->calls[] = [$name, $vars];
+                return array_shift($this->replies);
+            }
+        };
+        $this->assertEquals(['dog', 'the zebra'], rewriter::parse_glossary_words("Dog, , dog;\nthe  Zebra"));
+
+        // The words reach the first prompt, wrapped as user input, and raise the glossary limit.
+        $generator->replies = ['{"article": "The cat sat. The dog sat.", "glossary": [{"word": "dog", '
+            . '"explanation": "a pet"}]}'];
+        $original = 'The dog ran fast on a mat.';
+        $first = $rewriter->simplify($generator, $original, 0, '', [], 'Dog, the zebra');
+        $vars = $generator->calls[0][1];
+        $this->assertEquals('dog, the zebra', $vars['glossarywords']);
+        $this->assertEquals(5, $vars['glossarymax']);
+        $prompt = \mod_ogte\local\ai\prompts::fill('simplify_to_level', 'Keep: {glossarywords}', $vars);
+        $this->assertEquals('Keep: [[dog, the zebra]]', $prompt);
+        $this->assertTrue($first['met']);
+        $this->assertEquals([['word' => 'dog', 'explanation' => 'a pet']], $first['glossary']);
+        $this->assertEquals(5, $first['glossarymax']);
+
+        // A teacher's word counts as covered even without a glossary entry.
+        $check = $rewriter->check('The cat sat. The dog sat.', 0, [], ['dog']);
+        $this->assertEquals(100, $check['coverage']);
+        $this->assertEquals(['dog'], $check['ignores']);
+
+        // A repair is told to keep the teacher's words, and only the other hard words are named.
+        $generator->replies = ['{"article": "The dog sat.", "glossary": []}'];
+        $rewriter->simplify($generator, $original, 0, 'The dog ran.', [], 'dog');
+        $this->assertEquals('revise_to_level', $generator->calls[1][0]);
+        $this->assertEquals('ran', $generator->calls[1][1]['hardwords']);
+        $this->assertEquals('dog', $generator->calls[1][1]['glossarywords']);
+
+        $this->expectException(\moodle_exception::class);
+        rewriter::parse_glossary_words(implode(',', array_map(fn($i) => 'word' . $i, range(1, 21))));
+    }
+
+    /**
      * The prompt preview fills an edited prompt with the level's values, without an AI call.
      */
     public function test_prompt_preview(): void {

@@ -57,6 +57,11 @@
         </div>
         <label for="{{uniqid}}_rw_original" class="h4">{{#str}}rw_originaltext, mod_ogte{{/str}}</label>
         <textarea id="{{uniqid}}_rw_original" class="mod-ogte-textarea ogte-wide ogte-rw-original" placeholder="{{#str}}rw_pastehere, mod_ogte{{/str}}">{{passage}}</textarea>
+        <div class="form-group mt-3 mb-0">
+            <label for="{{uniqid}}_rw_keepwords" class="font-weight-bold fw-bold">{{#str}}rw_keepwords, mod_ogte{{/str}}</label>
+            <input type="text" id="{{uniqid}}_rw_keepwords" class="form-control ogte-rw-keepwords" maxlength="1000" aria-describedby="{{uniqid}}_rw_keepwordshelp">
+            <div id="{{uniqid}}_rw_keepwordshelp" class="form-text text-muted small">{{#str}}rw_keepwords_help, mod_ogte{{/str}}</div>
+        </div>
         <div class="d-flex flex-wrap align-items-center mt-3">
             <button type="button" class="btn btn-primary btn-lg ogte-rw-analyse mr-3 me-3" {{^listoptions}}disabled{{/listoptions}}>{{#str}}rw_analyse, mod_ogte{{/str}}</button>
             <span class="text-muted">{{#str}}rw_analyse_help, mod_ogte{{/str}}</span>

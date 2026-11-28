@@ -63,6 +63,8 @@ function($, Ajax, Templates, Notification, Str, Utils) {
         this.listname = '';
         this.analysis = null;
         this.level = null;
+        // The words to keep, as they were when the rewrite started, so every pass uses the same.
+        this.glossarywords = '';
         this.result = null;
         this.busy = false;
         this.registerEvents();
@@ -218,7 +220,8 @@ function($, Ajax, Templates, Notification, Str, Utils) {
                 level: this.level,
                 original: this.original,
                 current: current,
-                glossary: glossary
+                glossary: glossary,
+                glossarywords: this.glossarywords
             }
         }])[0]);
     };
@@ -235,6 +238,7 @@ function($, Ajax, Templates, Notification, Str, Utils) {
             return;
         }
         this.level = levelindex;
+        this.glossarywords = this.find('.ogte-rw-keepwords').val() || '';
         var best = null;
 
         // Keep the best pass, and repair until the targets are met or we run out of passes.

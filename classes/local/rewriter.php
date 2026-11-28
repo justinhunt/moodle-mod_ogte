@@ -64,6 +64,9 @@ class rewriter {
     /** @var int The most hard words named in one repair prompt. */
     const MAX_PROBLEM_WORDS = 60;
 
+    /** @var int The most glossary words a teacher may ask the rewriter to keep. */
+    const MAX_GLOSSARY_WORDS = 20;
+
     /** @var array The NGSL 1.2 level targets, from the NGSL Text Rewriter specification. */
     const NGSL_LEVELS = [
         ['cefr' => 'A1', 'avgsentence' => 6, 'maxsentence' => 10,
@@ -356,6 +359,45 @@ class rewriter {
     }
 
     /**
+     * The words a teacher asked to keep, e.g. a lesson's target words: separated by commas,
+     * semicolons or new lines.
+     *
+     * @param string $glossarywords
+     * @return string[] Clean words or phrases, without duplicates.
+     */
+    public static function parse_glossary_words(string $glossarywords): array {
+        $words = [];
+        foreach (preg_split('/[,;\r\n]+/u', $glossarywords) as $word) {
+            $clean = trim(preg_replace('/\s+/', ' ', self::clean_word($word)));
+            if ($clean !== '') {
+                $words[$clean] = true;
+            }
+        }
+        if (count($words) > self::MAX_GLOSSARY_WORDS) {
+            throw new \moodle_exception('rw_toomanyglossarywords', constants::M_COMPONENT, '', self::MAX_GLOSSARY_WORDS);
+        }
+        return array_map('strval', array_keys($words));
+    }
+
+    /**
+     * The single words of the teacher's glossary words, as the coverage counts them.
+     *
+     * @param string[] $glossarywords From parse_glossary_words().
+     * @return string[]
+     */
+    protected static function single_words(array $glossarywords): array {
+        $words = [];
+        foreach ($glossarywords as $glossaryword) {
+            foreach (explode(' ', $glossaryword) as $word) {
+                if (trim($word, "'") !== '') {
+                    $words[$word] = true;
+                }
+            }
+        }
+        return array_map('strval', array_keys($words));
+    }
+
+    /**
      * Is a word covered at a level?
      *
      * @param array $word [word, rank], from counted_words().
@@ -571,32 +613,49 @@ class rewriter {
      * Check a rewritten passage at a level.
      *
      * The glossary is cut down to the words the passage actually needs it for, up to the number
-     * allowed for its length.
+     * allowed for its length. The words the teacher asked to keep always count as covered; their
+     * entries are kept whenever they are in the passage, and are not counted in that number.
      *
      * @param string $text
      * @param int $index Level index.
      * @param array $glossary Each has word and explanation.
-     * @return array With text, stats (text_stats), glossary, coverage, uncovered, sentences
-     *     (see sentence_check()) and met.
+     * @param string[] $keep The teacher's glossary words, from parse_glossary_words().
+     * @return array With text, stats (text_stats), glossary, glossarymax, coverage, uncovered,
+     *     sentences (see sentence_check()) and met.
      */
-    public function check(string $text, int $index, array $glossary): array {
+    public function check(string $text, int $index, array $glossary, array $keep = []): array {
         $profile = $this->profile($text);
         $stats = new text_stats($text);
         $uncovered = $this->uncovered_words($profile, $index);
+        $keepwords = self::single_words($keep);
+        $present = self::single_words(array_column(self::counted_words($profile), 0));
 
         $kept = [];
+        $own = 0;
         foreach ($glossary as $item) {
             $word = self::clean_word((string) ($item['word'] ?? ''));
             $explanation = trim(strip_tags((string) ($item['explanation'] ?? '')));
-            if ($word === '' || isset($kept[$word]) || count($kept) >= self::glossary_max($stats->words)) {
+            if ($word === '' || isset($kept[$word])) {
+                continue;
+            }
+            $entry = ['word' => $word, 'explanation' => \core_text::substr($explanation, 0, 200)];
+            if (in_array($word, $keep) || in_array($word, $keepwords)) {
+                $parts = self::single_words([$word]);
+                if (array_filter($present, fn($presentword) => self::in_glossary($presentword, $parts))) {
+                    $kept[$word] = $entry;
+                }
+                continue;
+            }
+            if ($own >= self::glossary_max($stats->words)) {
                 continue;
             }
             $needed = array_filter($uncovered, fn($uncoveredword) => self::in_glossary($uncoveredword, [$word]));
             if ($needed) {
-                $kept[$word] = ['word' => $word, 'explanation' => \core_text::substr($explanation, 0, 200)];
+                $kept[$word] = $entry;
+                $own++;
             }
         }
-        $glossarywords = array_keys($kept);
+        $glossarywords = array_values(array_unique(array_merge(array_map('strval', array_keys($kept)), $keepwords)));
 
         $coverage = $this->coverage($profile, $index, $glossarywords);
         $sentences = self::sentence_check($stats, $this->levels[$index]);
@@ -605,6 +664,7 @@ class rewriter {
             'ignores' => $this->profiler_ignores($profile, $index, $glossarywords),
             'stats' => $stats,
             'glossary' => array_values($kept),
+            'glossarymax' => self::glossary_max($stats->words) + count($keep),
             'coverage' => $coverage,
             'uncovered' => $this->uncovered_words($profile, $index, $glossarywords),
             'sentences' => $sentences,
@@ -620,6 +680,7 @@ class rewriter {
      * @param int $index Target level index.
      * @param string $current The last attempt, or empty for the first rewrite.
      * @param array $glossary The last attempt's glossary.
+     * @param string $glossarywords Words the teacher wants kept, comma separated.
      * @return array The result for the browser. See \mod_ogte_external::simplify_text_returns().
      */
     public function simplify(
@@ -627,9 +688,10 @@ class rewriter {
         string $original,
         int $index,
         string $current = '',
-        array $glossary = []
+        array $glossary = [],
+        string $glossarywords = ''
     ): array {
-        $prompt = $this->prompt_vars($original, $index, $current, $glossary);
+        $prompt = $this->prompt_vars($original, $index, $current, $glossary, $glossarywords);
         [$before, $origstats, $maxwords] = [$prompt['before'], $prompt['origstats'], $prompt['maxwords']];
         if ($prompt['last'] && $prompt['last']['met']) {
             // Nothing to repair.
@@ -637,7 +699,8 @@ class rewriter {
         }
         $reply = $generator->complete($prompt['name'], $prompt['vars']);
         [$text, $newglossary] = self::parse_reply($reply);
-        return $this->result($this->check($text, $index, $newglossary), $before, $origstats, $index, $maxwords);
+        $check = $this->check($text, $index, $newglossary, $prompt['keep']);
+        return $this->result($check, $before, $origstats, $index, $maxwords);
     }
 
     /**
@@ -648,11 +711,20 @@ class rewriter {
      * @param int $index Target level index.
      * @param string $current The last attempt, or empty for the first rewrite.
      * @param array $glossary The last attempt's glossary.
+     * @param string $glossarywords Words the teacher wants kept, comma separated.
      * @return array name, vars, and for the result: before (the analysis of the original),
-     *     origstats, maxwords, and last (the check of the last attempt, or null).
+     *     origstats, maxwords, keep (the teacher's glossary words, parsed) and last (the check
+     *     of the last attempt, or null).
      */
-    public function prompt_vars(string $original, int $index, string $current = '', array $glossary = []): array {
+    public function prompt_vars(
+        string $original,
+        int $index,
+        string $current = '',
+        array $glossary = [],
+        string $glossarywords = ''
+    ): array {
         self::check_input($original);
+        $keep = self::parse_glossary_words($glossarywords);
         if (!isset($this->levels[$index])) {
             throw new \invalid_parameter_exception('Unknown level');
         }
@@ -660,7 +732,8 @@ class rewriter {
         $before = $this->analyse($original);
         $origstats = new text_stats($original);
         $maxwords = self::max_words($origstats->words, $before['currentlevel'], $level['number']);
-        $ret = ['before' => $before, 'origstats' => $origstats, 'maxwords' => $maxwords, 'last' => null];
+        $ret = ['before' => $before, 'origstats' => $origstats, 'maxwords' => $maxwords, 'keep' => $keep,
+            'last' => null];
 
         if (trim($current) === '') {
             $ret['name'] = 'simplify_to_level';
@@ -671,12 +744,13 @@ class rewriter {
                 'maxwords' => $maxwords ?? '',
                 'sentencerule' => self::sentence_rule($level),
                 'lengthrule' => self::length_rule($origstats->words, $maxwords),
-                'glossarymax' => self::glossary_max($maxwords ?? $origstats->words),
+                'glossarymax' => self::glossary_max($maxwords ?? $origstats->words) + count($keep),
+                'glossarywords' => implode(', ', $keep),
             ];
             return $ret;
         }
 
-        return $this->repair_vars($current, $index, $glossary) + $ret;
+        return $this->repair_vars($current, $index, $glossary, $keep) + $ret;
     }
 
     /**
@@ -685,12 +759,13 @@ class rewriter {
      * @param string $current The attempt.
      * @param int $index Target level index.
      * @param array $glossary The attempt's glossary.
+     * @param string[] $keep The teacher's glossary words, from parse_glossary_words().
      * @return array name, vars, and last (the check of the attempt).
      */
-    protected function repair_vars(string $current, int $index, array $glossary): array {
+    protected function repair_vars(string $current, int $index, array $glossary, array $keep = []): array {
         self::check_input($current);
         $level = $this->levels[$index];
-        $last = $this->check($current, $index, $glossary);
+        $last = $this->check($current, $index, $glossary, $keep);
         return [
             'name' => 'revise_to_level',
             'last' => $last,
@@ -699,8 +774,8 @@ class rewriter {
                 'hardwords' => self::hard_words($last),
                 'longsentences' => self::long_sentences($last),
                 'problems' => self::problems($last, $level),
-                'glossarywords' => self::glossary_text($last['glossary']),
-                'glossarymax' => self::glossary_max($last['stats']->words),
+                'glossarywords' => self::glossary_text($last['glossary'], $keep),
+                'glossarymax' => $last['glossarymax'],
             ],
         ];
     }
@@ -829,16 +904,16 @@ class rewriter {
     }
 
     /**
-     * The glossary as the repair prompt lists it.
+     * The glossary as the repair prompt lists it, with the teacher's words that it does not have yet.
      *
      * @param array $glossary
+     * @param string[] $keep The teacher's glossary words.
      * @return string
      */
-    protected static function glossary_text(array $glossary): string {
-        if (!$glossary) {
-            return 'none';
-        }
-        return implode('; ', array_map(fn($item) => $item['word'] . ' (' . $item['explanation'] . ')', $glossary));
+    protected static function glossary_text(array $glossary, array $keep = []): string {
+        $items = array_map(fn($item) => $item['word'] . ' (' . $item['explanation'] . ')', $glossary);
+        $items = array_merge($items, array_diff($keep, array_column($glossary, 'word')));
+        return $items ? implode('; ', $items) : 'none';
     }
 
     /**
@@ -943,7 +1018,7 @@ class rewriter {
             'measure' => $str('rw_glossarywords'),
             'original' => '—',
             'rewritten' => count($check['glossary']),
-            'target' => $str('rw_upto', self::glossary_max($stats->words)),
+            'target' => $str('rw_upto', $check['glossarymax']),
             'status' => 'met',
         ];
         $rows[] = [
@@ -970,7 +1045,7 @@ class rewriter {
             'text' => $check['text'],
             'html' => self::highlight($check['text'], array_column($check['glossary'], 'word')),
             'glossary' => $check['glossary'],
-            'glossarymax' => self::glossary_max($stats->words),
+            'glossarymax' => $check['glossarymax'],
             'ignores' => $check['ignores'],
             'met' => $check['met'],
             // The browser keeps the best pass: met first, then coverage met, then sentences met,

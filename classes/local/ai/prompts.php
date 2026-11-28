@@ -108,8 +108,8 @@ class prompts {
         ];
         $defs['simplify_to_level'] = [
             'systemprompt' => self::PASSAGE_SYSTEM,
-            'prompttext' => "Simplify the {language} passage below, between [[ and ]], for language learners at "
-                . "{level}. {leveldescription}\n\n"
+            'prompttext' => "Simplify the {language} passage below, between [[ and ]] after \"Passage\", for "
+                . "language learners at {level}. {leveldescription}\n\n"
                 . "Follow these rules. When they conflict, the earlier rule wins.\n"
                 . "1. Keep the main ideas and key facts, and keep them accurate: names, numbers, dates, places, who "
                 . "did what, and cause and effect. Keep the names of people, places and organisations, and keep "
@@ -117,21 +117,26 @@ class prompts {
                 . "2. Use only very common, everyday words. Replace each less common word with a common word or a "
                 . "short phrase. Up to {glossarymax} key words of the topic that have no simple replacement may "
                 . "stay: explain each one briefly in the passage, in simple words, and list it in the glossary.\n"
-                . "3. {sentencerule}\n"
-                . "4. {lengthrule}\n\n"
+                . "3. The teacher may list words to keep below, between [[ and ]] after \"Words to keep\". Keep "
+                . "each of them where the passage needs it, even if it is hard: explain it briefly in the passage, "
+                . "in simple words, and list it in the glossary. They count towards the {glossarymax}.\n"
+                . "4. {sentencerule}\n"
+                . "5. {lengthrule}\n\n"
                 . "When you shorten, remove in this order: repetition and restatement, extra examples, background "
                 . "asides and minor detail. Always turn long direct quotations into short reported speech. Never "
                 . "add facts that are not in the original.\n"
                 . "Write in {language}. Write plain paragraphs separated by a blank line, with no title, headings, "
                 . "lists or markdown.\n"
-                . $glossaryjson . "\n\n{passage}",
+                . $glossaryjson . "\n\n"
+                . "Words to keep: {glossarywords}\n\n"
+                . "Passage: {passage}",
             'maxtokens' => 16000,
             'effort' => 'medium',
             'temperature' => '',
-            'placeholders' => array_merge(['passage'], self::LEVEL_PLACEHOLDERS, ['originallevel', 'originalwords',
-                'maxwords', 'glossarymax', 'sentencerule', 'lengthrule']),
+            'placeholders' => array_merge(['passage', 'glossarywords'], self::LEVEL_PLACEHOLDERS, ['originallevel',
+                'originalwords', 'maxwords', 'glossarymax', 'sentencerule', 'lengthrule']),
             'required' => ['passage'],
-            'userinput' => ['passage'],
+            'userinput' => ['passage', 'glossarywords'],
             'fragment' => false,
         ];
         $defs['revise_to_level'] = [

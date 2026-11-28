@@ -358,6 +358,8 @@ class mod_ogte_external extends external_api {
                 VALUE_DEFAULT, ''),
             'glossary' => new external_multiple_structure(self::glossary_structure(), 'the last attempt\'s glossary',
                 VALUE_DEFAULT, []),
+            'glossarywords' => new external_value(PARAM_RAW, 'words the teacher wants kept, comma separated',
+                VALUE_DEFAULT, ''),
         ]);
     }
 
@@ -382,16 +384,25 @@ class mod_ogte_external extends external_api {
      * @param string $original
      * @param string $current
      * @param array $glossary
+     * @param string $glossarywords
      * @return array
      */
-    public static function simplify_text($ogteid, $listid, $level, $original, $current = '', $glossary = []) {
+    public static function simplify_text(
+        $ogteid,
+        $listid,
+        $level,
+        $original,
+        $current = '',
+        $glossary = [],
+        $glossarywords = ''
+    ) {
         $params = self::validate_parameters(self::simplify_text_parameters(), ['ogteid' => $ogteid,
             'listid' => $listid, 'level' => $level, 'original' => $original, 'current' => $current,
-            'glossary' => $glossary]);
+            'glossary' => $glossary, 'glossarywords' => $glossarywords]);
         $courseid = self::activity_context($params['ogteid'], 'mod/ogte:useai');
         $rewriter = rewriter::for_course($params['listid'], $courseid);
         return $rewriter->simplify(self::ai_generator(), $params['original'], $params['level'], $params['current'],
-            $params['glossary']);
+            $params['glossary'], $params['glossarywords']);
     }
 
     /**

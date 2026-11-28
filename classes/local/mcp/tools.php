@@ -324,14 +324,23 @@ class tools {
      * @param int $level Level number, from 1.
      * @param string $passage
      * @param int $courseid 0 for the site's lists only.
+     * @param string $glossarywords Words to keep, comma separated.
      * @return array See \mod_ogte\external\simplify_passage::execute_returns().
      */
-    public static function simplify(int $listid, int $level, string $passage, int $courseid = 0): array {
+    public static function simplify(
+        int $listid,
+        int $level,
+        string $passage,
+        int $courseid = 0,
+        string $glossarywords = ''
+    ): array {
         $rewriter = self::list_tool($listid, $courseid);
         $index = self::level_index($rewriter, $level);
+        // Check the words before any AI call.
+        rewriter::parse_glossary_words($glossarywords);
         $ai = self::ai();
         $result = self::best_pass(
-            fn($current, $glossary) => $rewriter->simplify($ai, $passage, $index, $current, $glossary)
+            fn($current, $glossary) => $rewriter->simplify($ai, $passage, $index, $current, $glossary, $glossarywords)
         );
         return ['summary' => $result['title']] + self::shared_result($result, ['original', 'rewritten']);
     }

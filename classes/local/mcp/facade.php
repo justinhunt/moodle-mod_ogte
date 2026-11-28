@@ -253,6 +253,9 @@ class facade {
         so one call can take a minute or more. Do not call them again while waiting. generate_passage only works
         with lists that report cangenerate=true.
 
+        When the user names words that must stay in a simplified text, such as the target words of a lesson,
+        pass them to simplify_passage as glossarywords. They are kept, explained and counted as known.
+
         If the user has not said which list or level they want, show them the choices from list_wordlists and ask.
         Do not pick a level for them.
 

@@ -41,6 +41,13 @@ class simplify_passage extends external_api {
             'listid' => new external_value(PARAM_INT, 'The word list, from list_wordlists'),
             'level' => new external_value(PARAM_INT, 'The level number to simplify to, from 1, from list_wordlists'),
             'passage' => new external_value(PARAM_RAW, 'The text to simplify, as plain text. Up to 15000 characters'),
+            'glossarywords' => new external_value(
+                PARAM_RAW,
+                'Words to keep even if they are above the level, such as the target words of a lesson, separated by '
+                    . 'commas. Up to 20. They are explained in the passage, listed in the glossary and count as covered',
+                VALUE_DEFAULT,
+                ''
+            ),
             'courseid' => new external_value(
                 PARAM_INT,
                 'Leave out to use the site word lists. To use a course\'s own word list, the id of that course, '
@@ -57,16 +64,29 @@ class simplify_passage extends external_api {
      * @param int $listid
      * @param int $level
      * @param string $passage
+     * @param string $glossarywords
      * @param int $courseid
      * @return array
      */
-    public static function execute(int $listid, int $level, string $passage, int $courseid = 0): array {
+    public static function execute(
+        int $listid,
+        int $level,
+        string $passage,
+        string $glossarywords = '',
+        int $courseid = 0
+    ): array {
         $params = self::validate_parameters(
             self::execute_parameters(),
-            compact('listid', 'level', 'passage', 'courseid')
+            compact('listid', 'level', 'passage', 'glossarywords', 'courseid')
         );
         tools::require_access($params['courseid']);
-        return tools::simplify($params['listid'], $params['level'], $params['passage'], $params['courseid']);
+        return tools::simplify(
+            $params['listid'],
+            $params['level'],
+            $params['passage'],
+            $params['courseid'],
+            $params['glossarywords']
+        );
     }
 
     /**

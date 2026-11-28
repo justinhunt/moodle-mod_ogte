@@ -179,5 +179,13 @@ function xmldb_ogte_upgrade($oldversion=0) {
         upgrade_mod_savepoint(true, 2026111100, 'ogte');
     }
 
+    if ($oldversion < 2026112801) {
+        // simplify_to_level takes the teacher's words to keep as {glossarywords}. A prompt still
+        // holding the old default text gets the new one; an edited prompt is kept.
+        \mod_ogte\local\ai\prompts::update_default('simplify_to_level', ['061c6b8c69888194c2669dc72355a366e2ac8cef']);
+
+        upgrade_mod_savepoint(true, 2026112801, 'ogte');
+    }
+
     return true;
 }
